@@ -1,0 +1,62 @@
+services:
+
+  clientesapi-springboot:
+    container_name: clientesapi-springboot
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8085:8085"
+    depends_on:
+      - clientesapi-postgresql
+      - clientesapi-rabbitmq
+      - clientesapi-mailhog
+    networks:
+      - clientesapi-network
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://clientesapi-postgresql:5432/clientesapi
+      SPRING_RABBITMQ_HOST: clientesapi-rabbitmq
+      SPRING_MAIL_HOST: clientesapi-mailhog
+
+  clientesapi-postgresql:
+    image: postgres:16
+    container_name: clientesapi-postgres
+    restart: always
+    ports:
+      - "5440:5432"
+    environment:
+      POSTGRES_DB: clientesapi
+      POSTGRES_USER: clientesuser
+      POSTGRES_PASSWORD: clientespassword
+    volumes:
+      - clientesapi-data:/var/lib/postgresql/data
+    networks:
+      - clientesapi-network
+
+  clientesapi-rabbitmq:
+    image: rabbitmq:3-management
+    container_name: clientesapi-rabbitmq
+    ports:
+      - "5672:5672"      # Porta para conexão com apps
+      - "15672:15672"    # Porta da interface web
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - clientesapi-network
+
+  clientesapi-mailhog:
+    image: mailhog/mailhog
+    container_name: clientesapi-mailhog
+    ports:
+      - "1025:1025"      # Porta SMTP
+      - "8025:8025"      # Interface web
+    networks:
+      - clientesapi-network
+
+volumes:
+  clientesapi-data:
+
+networks:
+  clientesapi-network:
+    driver: bridge
